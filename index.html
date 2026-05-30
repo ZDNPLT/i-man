@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="i-man">
+<meta name="theme-color" content="#c4a030">
+<title>i-man — Günlük Zikir</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192x192.png">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Scheherazade+New:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #f5d98b;
+  --gold-dim: #c4a030;
+  --gold-dark: #8a6018;
+  --bg: #0a0612;
+  --bg2: #0f0918;
+  --bg3: #130a20;
+  --border: #2a1d3a;
+  --border2: #1e1528;
+  --text: #f0e6c8;
+  --text2: #9a8060;
+  --text3: #6a5840;
+  --green: #40c060;
+  --blue: #4080ff;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { height:100%; overflow:hidden; background:var(--bg); }
+body {
+  font-family:'Amiri',serif;
+  color:var(--text);
+  overscroll-behavior:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+
+/* ── LAYOUT ── */
+#app {
+  display:flex;
+  flex-direction:column;
+  height:100%;
+  max-width:520px;
+  margin:0 auto;
+  position:relative;
+  overflow:hidden;
+}
+
+/* ── HEADER ── */
+.hdr {
+  padding: calc(var(--safe-top) + 14px) 16px 6px;
+  text-align:center;
+  flex-shrink:0;
+  background: linear-gradient(180deg, #0a0612 60%, transparent);
+  z-index:10;
+}
+.hdr h1 {
+  font-family:'Scheherazade New',serif;
+  font-size:30px;
+  color:var(--gold);
+  letter-spacing:3px;
+  text-shadow:0 0 24px rgba(245,217,139,.4);
+}
+.hdr p { font-size:12px; color:#c4a96a; letter-spacing:1.5px; margin-top:1px; }
+
+/* ── TABS ── */
+.tabs {
+  display:flex;
+  gap:4px;
+  padding:6px 16px;
+  flex-shrink:0;
+  overflow-x:auto;
+  scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar { display:none; }
+.tab {
+  flex-shrink:0;
+  padding:6px 15px;
+  border-radius:20px;
+  border:1px solid #3a2d1a;
+  background:transparent;
+  color:var(--text3);
+  font-family:'Amiri',serif;
+  font-size:13px;
+  cursor:pointer;
+  transition:all .3s;
+  white-space:nowrap;
+}
+.tab.on {
+  background:linear-gradient(135deg,#4a3520,#2a1d0e);
+  border-color:var(--gold-dim);
+  color:var(--gold);
+  box-shadow:0 0 12px rgba(196,160,48,.3);
+}
+
+/* ── MODE TOGGLE ── */
+.mode-row {
+  display:flex;
+  gap:6px;
+  padding:4px 16px 2px;
+  flex-shrink:0;
+}
+.mode-btn {
+  flex:1;
+  padding:7px 6px;
+  border-radius:12px;
+  border:1px solid #2a1d2a;
+  background:transparent;
+  color:var(--text3);
+  font-family:'Amiri',serif;
+  font-size:12px;
+  cursor:pointer;
+  transition:all .25s;
+  text-align:center;
+  line-height:1.3;
+}
+.mode-btn.on {
+  border-color:var(--gold-dim);
+  background:linear-gradient(135deg,#18100a,#0e0805);
+  color:var(--gold);
+  box-shadow:0 0 10px rgba(196,160,48,.2);
+}
+
+/* ── SCROLLABLE CONTENT AREA ── */
+.view {
+  flex:1;
+  overflow-y:auto;
+  overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+  display:flex;
+  flex-direction:column;
+}
+.view::-webkit-scrollbar { display:none; }
+.view.hidden { display:none; }
+
+/* ── GATE VIEW ── */
+#v-gate {
+  align-items:center;
+  justify-content:flex-start;
+  padding-bottom: calc(var(--safe-bot) + 8px);
+}
+.gate-wrap {
+  width:260px;
+  height:320px;
+  flex-shrink:0;
+  margin-top:8px;
+}
+.gate-svg { width:100%; height:100%; filter:drop-shadow(0 0 28px rgba(245,217,139,.2)); }
+.gate-lbl {
+  text-align:center;
+  margin:10px 0 8px;
+  font-size:13px;
+  color:var(--text3);
+  flex-shrink:0;
+}
+.gate-lbl .pct {
+  display:block;
+  font-size:24px;
+  font-weight:700;
+  color:var(--gold);
+  text-shadow:0 0 14px rgba(245,217,139,.45);
+}
+
+/* ── ACTIVE PANEL ── */
+.ap {
+  margin:0 14px;
+  background:linear-gradient(135deg,#12091f,#0d0818);
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:16px;
+  flex-shrink:0;
+  position:relative;
+  overflow:hidden;
+}
+.ap::before {
+  content:'';
+  position:absolute;
+  top:-24px;right:-24px;
+  width:100px;height:100px;
+  background:radial-gradient(circle,rgba(180,120,255,.07),transparent);
+  pointer-events:none;
+}
+.ap-arabic {
+  font-family:'Scheherazade New',serif;
+  font-size:30px;
+  text-align:center;
+  color:#e8c87a;
+  text-shadow:0 0 18px rgba(232,200,122,.3);
+  line-height:1.4;
+  margin-bottom:2px;
+}
+.ap-name { text-align:center; font-size:13px; color:var(--text2); margin-bottom:12px; letter-spacing:.8px; }
+.ap-row { display:flex; align-items:center; justify-content:center; gap:16px; }
+.ap-num {
+  font-size:56px;
+  font-weight:700;
+  color:var(--gold);
+  line-height:1;
+  text-shadow:0 0 24px rgba(245,217,139,.4);
+  transition:transform .1s;
+  min-width:120px;
+  text-align:center;
+}
+.ap-num.bump { transform:scale(1.18); }
+.ap-sub { font-size:12px; color:var(--text3); text-align:center; margin-top:2px; }
+.pbar-wrap { margin-top:12px; background:#1a1020; border-radius:8px; height:7px; overflow:hidden; }
+.pbar {
+  height:100%;
+  border-radius:8px;
+  background:linear-gradient(90deg,var(--gold-dim),var(--gold));
+  box-shadow:0 0 8px rgba(245,217,139,.35);
+  transition:width .4s cubic-bezier(.34,1.56,.64,1);
+}
+.pbar.done { background:linear-gradient(90deg,#40c060,#80e090); box-shadow:0 0 8px rgba(64,192,96,.4); }
+.bt-row { display:flex; align-items:center; gap:5px; justify-content:center; margin-top:8px; font-size:11px; color:var(--text3); }
+.bt-dot { width:6px;height:6px;border-radius:50%;background:#3a3040;transition:background .3s; }
+.bt-dot.on-bt  { background:var(--blue);  box-shadow:0 0 5px rgba(64,128,255,.6); animation:blink 2s infinite; }
+.bt-dot.on-tch { background:var(--gold-dim); box-shadow:0 0 5px rgba(196,160,48,.6); animation:blink 2s infinite; }
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:.45} }
+
+/* ── ZIKIR LIST ── */
+#v-list { padding:0 14px calc(var(--safe-bot)+12px); gap:0; }
+.mezhep-hdr {
+  font-size:11px;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  margin:12px 0 6px 4px;
+  padding-left:8px;
+  border-left:2px solid;
+}
+.zcard {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  background:linear-gradient(135deg,#0e0820,#0a0615);
+  border:1px solid var(--border2);
+  border-radius:13px;
+  padding:11px 12px;
+  margin-bottom:5px;
+  cursor:pointer;
+  transition:all .2s;
+  -webkit-tap-highlight-color:transparent;
+}
+.zcard.sel  { border-color:var(--gold-dim); background:linear-gradient(135deg,#18100a,#0e0805); }
+.zcard.done { border-color:var(--green); opacity:.7; }
+.zcard-ar { font-family:'Scheherazade New',serif; font-size:22px; color:#e8c87a; min-width:46px; text-align:center; }
+.zcard-info { flex:1; }
+.zcard-name { font-size:13px; color:#d4b870; font-weight:600; }
+.zcard-sub  { font-size:11px; color:var(--text3); margin-top:1px; }
+.zcard-right { text-align:right; }
+.zcard-cnt { font-size:17px; color:var(--gold); font-weight:700; }
+.zcard-tgt { font-size:11px; color:var(--text3); }
+.done-badge { font-size:17px; color:var(--green); }
+
+/* ── SCORE VIEW ── */
+#v-score { padding:0 14px calc(var(--safe-bot)+12px); gap:0; }
+.scard {
+  background:linear-gradient(135deg,#12091f,#0a0615);
+  border:1px solid var(--border);
+  border-radius:15px;
+  padding:18px;
+  margin-top:10px;
+}
+.scard h3 { font-size:15px; color:#d4b870; margin-bottom:10px; }
+.big-num { font-size:40px; font-weight:700; color:var(--gold); text-align:center; }
+.big-lbl { font-size:12px; color:var(--text3); text-align:center; margin-top:2px; }
+.stars   { color:var(--gold); font-size:22px; letter-spacing:4px; text-align:center; margin:8px 0 0; }
+
+/* ── FLOATING BUTTON ── */
+#fbtn-wrap {
+  position:fixed;
+  z-index:300;
+  bottom:calc(var(--safe-bot) + 90px);
+  right:20px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  touch-action:none;
+}
+#fbtn {
+  width:70px;height:70px;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#5a3d20,#2a1808);
+  border:2.5px solid var(--gold-dim);
+  box-shadow:0 0 0 0 rgba(245,217,139,0), 0 4px 20px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.1);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-family:'Scheherazade New',serif;
+  font-size:28px;
+  color:var(--gold);
+  cursor:pointer;
+  transition:transform .12s, box-shadow .12s;
+  -webkit-tap-highlight-color:transparent;
+}
+#fbtn.pressed {
+  transform:scale(.87);
+  box-shadow:0 0 0 18px rgba(245,217,139,.08), 0 2px 8px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.05);
+}
+#fbtn-lbl { font-size:10px; color:var(--text3); letter-spacing:1px; }
+#fbtn-drag { font-size:9px; color:#3a2810; }
+
+/* ── RAY CANVAS ── */
+#rcanvas {
+  position:fixed;
+  top:0;left:0;
+  width:100%;height:100%;
+  pointer-events:none;
+  z-index:299;
+}
+
+/* ── INSTALL BANNER ── */
+#install-bar {
+  position:fixed;
+  bottom:calc(var(--safe-bot) + 8px);
+  left:50%;transform:translateX(-50%);
+  background:linear-gradient(135deg,#1a2a10,#0e1808);
+  border:1px solid #40a050;
+  color:#80d090;
+  padding:10px 20px;
+  border-radius:16px;
+  font-size:13px;
+  z-index:400;
+  display:none;
+  align-items:center;
+  gap:10px;
+  box-shadow:0 0 20px rgba(64,160,80,.25);
+  white-space:nowrap;
+  max-width:92vw;
+}
+#install-bar button {
+  background:linear-gradient(135deg,#2a4a18,#1a3010);
+  border:1px solid #60c070;
+  color:#a0e0a0;
+  padding:6px 14px;
+  border-radius:10px;
+  font-family:'Amiri',serif;
+  font-size:13px;
+  cursor:pointer;
+}
+#install-bar .cls {
+  background:none;border:none;color:#407040;
+  font-size:16px;cursor:pointer;padding:0 2px;
+}
+
+/* ── TOAST ── */
+#toast {
+  position:fixed;
+  top:calc(var(--safe-top) + 16px);
+  left:50%;transform:translateX(-50%) translateY(-100px);
+  background:linear-gradient(135deg,#1a3a20,#0e2010);
+  border:1px solid var(--green);
+  color:#80e090;
+  padding:10px 22px;
+  border-radius:20px;
+  font-size:14px;
+  z-index:500;
+  transition:transform .4s cubic-bezier(.34,1.56,.64,1);
+  white-space:nowrap;
+  box-shadow:0 0 18px rgba(64,192,96,.3);
+  max-width:92vw;
+  text-align:center;
+}
+#toast.show { transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- RAY CANVAS -->
+<canvas id="rcanvas"></canvas>
+
+<!-- FLOATING BUTTON -->
+<div id="fbtn-wrap">
+  <div id="fbtn">☽</div>
+  <div id="fbtn-lbl">DOKUN</div>
+  <div id="fbtn-drag">↕ sürükle</div>
+</div>
+
+<!-- INSTALL BANNER -->
+<div id="install-bar">
+  <span>📲 Ana ekrana ekle</span>
+  <button id="install-btn">Yükle</button>
+  <button class="cls" id="install-close">✕</button>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<div id="app">
+  <!-- HEADER -->
+  <div class="hdr">
+    <h1>i-man</h1>
+    <p>إِيمَان · GÜNLÜK ZİKİR TAKİBİ</p>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab on"  onclick="setView('gate')">🕌 Ana Ekran</button>
+    <button class="tab"     onclick="setView('list')">📿 Zikirler</button>
+    <button class="tab"     onclick="setView('score')">⭐ Puan</button>
+  </div>
+
+  <!-- MODE TOGGLE -->
+  <div class="mode-row">
+    <button class="mode-btn on" id="mb-tch" onclick="setMode('touch')">☽ Dokunmatik Tuş</button>
+    <button class="mode-btn"    id="mb-bt"  onclick="setMode('bt')">🔵 Bluetooth (Sim.)</button>
+  </div>
+
+  <!-- GATE VIEW -->
+  <div class="view" id="v-gate">
+    <div class="gate-wrap">
+      <svg class="gate-svg" viewBox="0 0 280 320" xmlns="http://www.w3.org/2000/svg" id="gsvg">
+        <defs>
+          <radialGradient id="lG" cx="50%" cy="62%" r="55%">
+            <stop offset="0%"   stop-color="#fffbe8" id="lGi"/>
+            <stop offset="40%"  stop-color="#f5d98b"/>
+            <stop offset="100%" stop-color="#c4a030" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="oG" cx="50%" cy="55%" r="50%">
+            <stop offset="0%"   stop-color="#ffe080" stop-opacity="0.1" id="oGs"/>
+            <stop offset="100%" stop-color="#c4a030" stop-opacity="0"/>
+          </radialGradient>
+          <clipPath id="aC">
+            <path d="M20,320 L20,130 Q20,16 140,16 Q260,16 260,130 L260,320 Z"/>
+          </clipPath>
+        </defs>
+        <!-- outer glow -->
+        <ellipse cx="140" cy="190" rx="128" ry="140" fill="url(#oG)" id="oGlow"/>
+        <!-- inner light -->
+        <g clip-path="url(#aC)">
+          <ellipse cx="140" cy="210" rx="118" ry="125" fill="url(#lG)" id="iLight" opacity="0"/>
+        </g>
+        <!-- arch frame -->
+        <path d="M20,320 L20,130 Q20,16 140,16 Q260,16 260,130 L260,320 Z" fill="none" stroke="#4a3520" stroke-width="2.5"/>
+        <path d="M30,310 L30,134 Q30,30 140,30 Q250,30 250,134 L250,310" fill="none" stroke="#3a2510" stroke-width="1"/>
+        <!-- doors -->
+        <path d="M22,320 L22,132 Q22,32 138,32 L138,320 Z" fill="#0f0910" stroke="#2a1d0e" stroke-width="1.5" id="dL"/>
+        <path d="M258,320 L258,132 Q258,32 142,32 L142,320 Z" fill="#0f0910" stroke="#2a1d0e" stroke-width="1.5" id="dR"/>
+        <!-- door panels L -->
+        <rect x="32"  y="148" width="40" height="52" rx="4" fill="none" stroke="#2a1d0e" stroke-width=".8"/>
+        <rect x="32"  y="210" width="40" height="52" rx="4" fill="none" stroke="#2a1d0e" stroke-width=".8"/>
+        <rect x="78"  y="148" width="40" height="52" rx="4" fill="none" stroke="#2a1d0e" stroke-width=".8"/>
+        <rect x="78"  y="210" width="40" height="52" rx="4" fill="none" stroke="#2a1d0e" stroke-width=".8"/>
+        <!-- door panels R -->
+        <rect x="148" y="148" width="40" height="52" rx="4" fill="none" stroke="#2a1d0e" stroke-width=".8"/>
+        <rect x="148" y="210" width="40" height="52" rx="4" fill="none" stroke="#2a1d0e" stroke-width=".8"/>
+        <rect x="194" y="148" width="40" height="52" rx="4" fill="none" stroke="#2a1d0e" stroke-width=".8"/>
+        <rect x="194" y="210" width="40" height="52" rx="4" fill="none" stroke="#2a1d0e" stroke-width=".8"/>
+        <!-- ornaments -->
+        <text x="140" y="68" text-anchor="middle" font-size="17" fill="#3a2510" font-family="Amiri,serif">✦</text>
+        <text x="100" y="78" text-anchor="middle" font-size="9"  fill="#2a1808" font-family="Amiri,serif">✧</text>
+        <text x="180" y="78" text-anchor="middle" font-size="9"  fill="#2a1808" font-family="Amiri,serif">✧</text>
+        <!-- knobs -->
+        <circle cx="136" cy="228" r="4" fill="#3a2510" stroke="#5a3d20" stroke-width="1"/>
+        <circle cx="144" cy="228" r="4" fill="#3a2510" stroke="#5a3d20" stroke-width="1"/>
+        <!-- rays -->
+        <g id="rays" opacity="0" clip-path="url(#aC)">
+          <line x1="140" y1="32" x2="75"  y2="320" stroke="#ffe8a0" stroke-width=".5"  opacity=".3"/>
+          <line x1="140" y1="32" x2="108" y2="320" stroke="#ffe8a0" stroke-width=".9"  opacity=".4"/>
+          <line x1="140" y1="32" x2="140" y2="320" stroke="#fffbe8" stroke-width="1.2" opacity=".55"/>
+          <line x1="140" y1="32" x2="172" y2="320" stroke="#ffe8a0" stroke-width=".9"  opacity=".4"/>
+          <line x1="140" y1="32" x2="205" y2="320" stroke="#ffe8a0" stroke-width=".5"  opacity=".3"/>
+        </g>
+        <!-- particles -->
+        <g id="ptcl" opacity="0">
+          <circle cx="118" cy="170" r="1.5" fill="#ffe8a0" opacity=".6"><animate attributeName="cy" values="170;95;170" dur="4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".6;0;.6" dur="4s" repeatCount="indefinite"/></circle>
+          <circle cx="140" cy="190" r="2"   fill="#fffbe8" opacity=".7"><animate attributeName="cy" values="190;75;190" dur="5s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0;.7" dur="5s" repeatCount="indefinite"/></circle>
+          <circle cx="162" cy="180" r="1.5" fill="#ffe8a0" opacity=".6"><animate attributeName="cy" values="180;110;180" dur="3.5s" repeatCount="indefinite"/><animate attributeName="opacity" values=".6;0;.6" dur="3.5s" repeatCount="indefinite"/></circle>
+        </g>
+        <!-- outer frame -->
+        <path d="M8,320 L8,128 Q8,4 140,4 Q272,4 272,128 L272,320" fill="none" stroke="#3a2510" stroke-width="3"/>
+        <circle cx="140" cy="4" r="4" fill="#c4a030"/>
+        <circle cx="8"   cy="190" r="3" fill="#8a7020"/>
+        <circle cx="272" cy="190" r="3" fill="#8a7020"/>
+      </svg>
+    </div>
+
+    <div class="gate-lbl">
+      <span class="pct" id="gpct">0%</span>
+      Bugünkü hedeflerin tamamlandı
+    </div>
+
+    <!-- ACTIVE PANEL -->
+    <div class="ap" id="ap">
+      <div class="ap-arabic" id="ap-ar"></div>
+      <div class="ap-name"   id="ap-nm"></div>
+      <div class="ap-row">
+        <div>
+          <div class="ap-num" id="ap-n">0</div>
+          <div class="ap-sub" id="ap-t">/ 33 kaldı</div>
+        </div>
+      </div>
+      <div class="pbar-wrap"><div class="pbar" id="pbar" style="width:0%"></div></div>
+      <div class="bt-row">
+        <div class="bt-dot on-tch" id="btdot"></div>
+        <span id="btlbl">Dokunmatik tuş aktif</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIST VIEW -->
+  <div class="view hidden" id="v-list">
+    <div id="mlist"></div>
+  </div>
+
+  <!-- SCORE VIEW -->
+  <div class="view hidden" id="v-score">
+    <div class="scard">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3>Bugünkü Puan</h3>
+        <span id="sdate" style="font-size:11px;color:var(--text3)"></span>
+      </div>
+      <div class="big-num" id="tscore">0</div>
+      <div class="big-lbl">puan</div>
+      <div class="stars"   id="stars">☆☆☆☆☆</div>
+    </div>
+    <div class="scard">
+      <h3>Tamamlanan Zikirler</h3>
+      <div id="donelist" style="font-size:13px;color:var(--text2);line-height:2"></div>
+    </div>
+    <div class="scard" style="text-align:center">
+      <h3 style="text-align:center;margin-bottom:10px">Giriş Modu</h3>
+      <div style="display:flex;gap:8px;justify-content:center">
+        <button onclick="setMode('touch')" style="padding:8px 16px;border-radius:14px;border:1px solid #3a2d1a;background:transparent;color:var(--gold-dim);font-family:Amiri,serif;font-size:13px;cursor:pointer">☽ Dokunmatik</button>
+        <button onclick="setMode('bt')"    style="padding:8px 16px;border-radius:14px;border:1px solid #2a3a5a;background:transparent;color:#6080c0;font-family:Amiri,serif;font-size:13px;cursor:pointer">🔵 Bluetooth</button>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:var(--text3)" id="mode-info">Ekranda yüzen tuşa her basışta sayaç 1 azalır. Tuşu sürükleyerek taşıyabilirsin.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ─── DATA ─── */
+const MEZ = [
+  { id:'hanefi', name:'Hanefi', col:'#a04020', zk:[
+    {id:'s1',ar:'سُبْحَانَ اللَّه',nm:'Sübhanallah',h:33,p:10},
+    {id:'e1',ar:'الْحَمْدُ لِلَّه',nm:'Elhamdülillah',h:33,p:10},
+    {id:'a1',ar:'اللَّهُ أَكْبَر',nm:'Allahu Ekber',h:34,p:10},
+    {id:'l1',ar:'لَا إِلَهَ إِلَّا اللَّه',nm:'Lâ ilâhe illallah',h:100,p:25},
+  ]},
+  { id:'maliki', name:'Maliki', col:'#204060', zk:[
+    {id:'s2',ar:'سُبْحَانَ اللَّه',nm:'Sübhanallah',h:33,p:10},
+    {id:'sv',ar:'اللَّهُمَّ صَلِّ عَلَى مُحَمَّد',nm:'Salâvât-ı Şerife',h:100,p:30},
+    {id:'is',ar:'أَسْتَغْفِرُ اللَّه',nm:'Estağfirullah',h:70,p:20},
+    {id:'hb',ar:'حَسْبُنَا اللَّهُ',nm:'Hasbünallah',h:50,p:15},
+  ]},
+  { id:'safii', name:'Şafii', col:'#1a4020', zk:[
+    {id:'s3',ar:'سُبْحَانَ اللَّه',nm:'Sübhanallah',h:33,p:10},
+    {id:'e2',ar:'الْحَمْدُ لِلَّه',nm:'Elhamdülillah',h:33,p:10},
+    {id:'a2',ar:'اللَّهُ أَكْبَر',nm:'Allahu Ekber',h:33,p:10},
+    {id:'yh',ar:'يَا حَيُّ يَا قَيُّوم',nm:'Yâ Hayyu Yâ Kayyûm',h:40,p:20},
+    {id:'kt',ar:'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَه',nm:'Kelime-i Tevhid',h:100,p:25},
+  ]},
+  { id:'hanbeli', name:'Hanbeli', col:'#3a1840', zk:[
+    {id:'s4',ar:'سُبْحَانَ اللَّه',nm:'Sübhanallah',h:33,p:10},
+    {id:'e3',ar:'الْحَمْدُ لِلَّه',nm:'Elhamdülillah',h:33,p:10},
+    {id:'a3',ar:'اللَّهُ أَكْبَر',nm:'Allahu Ekber',h:34,p:10},
+    {id:'bs',ar:'بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيم',nm:'Besmele',h:786,p:50},
+    {id:'dr',ar:'صَلَّى اللَّهُ عَلَيْهِ وَسَلَّم',nm:'Salavât',h:100,p:30},
+  ]},
+];
+const allZ = () => MEZ.flatMap(m=>m.zk);
+
+/* ─── STATE (persisted) ─── */
+const TODAY = new Date().toDateString();
+function loadState(){
+  try {
+    const s = JSON.parse(localStorage.getItem('iman_state')||'{}');
+    if(s.date !== TODAY) return null;
+    return s;
+  } catch(e){ return null; }
+}
+function saveState(){
+  localStorage.setItem('iman_state', JSON.stringify({
+    date: TODAY,
+    counts: st.counts,
+    done: st.done,
+    score: st.score,
+    selId: st.sel ? st.sel.id : null,
+    mode: st.mode,
+  }));
+}
+
+const saved = loadState();
+const st = {
+  sel: null,
+  counts: {},
+  done: {},
+  score: 0,
+  mode: 'touch',
+};
+allZ().forEach(z=>{ st.counts[z.id]=0; st.done[z.id]=false; });
+if(saved){
+  Object.assign(st.counts, saved.counts||{});
+  Object.assign(st.done,   saved.done||{});
+  st.score = saved.score||0;
+  st.mode  = saved.mode||'touch';
+  st.sel   = allZ().find(z=>z.id===saved.selId) || allZ().find(z=>!st.done[z.id]) || allZ()[0];
+} else {
+  st.sel = allZ()[0];
+}
+
+/* ─── RAY CANVAS ─── */
+const rc = document.getElementById('rcanvas');
+const rx = rc.getContext('2d');
+let rays=[], parts=[];
+function rsz(){ rc.width=window.innerWidth; rc.height=window.innerHeight; }
+window.addEventListener('resize',rsz); rsz();
+
+function spawnRays(cx,cy){
+  const n=16;
+  for(let i=0;i<n;i++){
+    const a=(Math.PI*2/n)*i+(Math.random()-.5)*.25;
+    const sp=3.5+Math.random()*5.5;
+    rays.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
+      len:70+Math.random()*160, life:1, dec:.022+Math.random()*.018,
+      w:1.4+Math.random()*2, hue:36+Math.random()*20});
+  }
+  for(let i=0;i<20;i++){
+    const a=Math.random()*Math.PI*2, d=8+Math.random()*36;
+    parts.push({x:cx+Math.cos(a)*d, y:cy+Math.sin(a)*d,
+      vx:(Math.random()-.5)*1.4, vy:-1.8-Math.random()*2.4,
+      r:1+Math.random()*2.5, life:1, dec:.016+Math.random()*0.014,
+      hue:36+Math.random()*22});
+  }
+}
+(function loop(){
+  rx.clearRect(0,0,rc.width,rc.height);
+  rays=rays.filter(r=>r.life>0);
+  rays.forEach(r=>{
+    rx.save();
+    rx.globalAlpha=r.life*.68;
+    rx.strokeStyle=`hsl(${r.hue},95%,72%)`;
+    rx.lineWidth=r.w*r.life;
+    rx.shadowBlur=14; rx.shadowColor=`hsl(${r.hue},100%,75%)`;
+    rx.beginPath();
+    rx.moveTo(r.x,r.y);
+    rx.lineTo(r.x+r.vx*r.len*r.life, r.y+r.vy*r.len*r.life);
+    rx.stroke(); rx.restore();
+    r.life-=r.dec;
+  });
+  parts=parts.filter(p=>p.life>0);
+  parts.forEach(p=>{
+    rx.save();
+    rx.globalAlpha=p.life;
+    rx.fillStyle=`hsl(${p.hue},90%,78%)`;
+    rx.shadowBlur=9; rx.shadowColor=`hsl(${p.hue},100%,80%)`;
+    rx.beginPath();
+    rx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);
+    rx.fill(); rx.restore();
+    p.x+=p.vx; p.y+=p.vy; p.vy-=.04; p.life-=p.dec;
+  });
+  requestAnimationFrame(loop);
+})();
+
+/* ─── FLOATING BUTTON ─── */
+const fw=document.getElementById('fbtn-wrap');
+const fb=document.getElementById('fbtn');
+let drag={on:false,moved:false,sx:0,sy:0,ox:0,oy:0};
+
+function fbPos(){
+  const r=fw.getBoundingClientRect();
+  return {x:r.left,y:r.top};
+}
+function startDrag(ex,ey){
+  drag.on=true; drag.moved=false;
+  const p=fbPos(); drag.ox=p.x; drag.oy=p.y;
+  drag.sx=ex; drag.sy=ey;
+  fw.style.right='auto'; fw.style.bottom='auto';
+  fw.style.left=drag.ox+'px'; fw.style.top=drag.oy+'px';
+}
+function moveDrag(ex,ey){
+  if(!drag.on)return;
+  const dx=ex-drag.sx, dy=ey-drag.sy;
+  if(Math.abs(dx)+Math.abs(dy)>6) drag.moved=true;
+  fw.style.left=(drag.ox+dx)+'px';
+  fw.style.top =(drag.oy+dy)+'px';
+}
+function endDrag(ex,ey){
+  if(!drag.on)return; drag.on=false;
+  if(!drag.moved) doTap(ex,ey);
+}
+fb.addEventListener('mousedown',e=>{e.preventDefault();startDrag(e.clientX,e.clientY);});
+window.addEventListener('mousemove',e=>{if(drag.on)moveDrag(e.clientX,e.clientY);});
+window.addEventListener('mouseup',  e=>endDrag(e.clientX,e.clientY));
+fb.addEventListener('touchstart',e=>{e.preventDefault();const t=e.touches[0];startDrag(t.clientX,t.clientY);},{passive:false});
+window.addEventListener('touchmove',e=>{if(!drag.on)return;e.preventDefault();const t=e.touches[0];moveDrag(t.clientX,t.clientY);},{passive:false});
+window.addEventListener('touchend', e=>{const t=e.changedTouches[0];endDrag(t.clientX,t.clientY);});
+
+function doTap(cx,cy){
+  if(st.mode!=='touch')return;
+  fb.classList.add('pressed');
+  setTimeout(()=>fb.classList.remove('pressed'),160);
+  const r=fw.getBoundingClientRect();
+  spawnRays(r.left+r.width/2, r.top+r.height/2);
+  tap();
+}
+
+/* ─── CORE ─── */
+function tap(){
+  const z=st.sel;
+  if(!z||st.done[z.id])return;
+  st.counts[z.id]++;
+  const n=document.getElementById('ap-n');
+  n.classList.add('bump');
+  setTimeout(()=>n.classList.remove('bump'),120);
+  if(st.counts[z.id]>=z.h){
+    st.done[z.id]=true;
+    st.score+=z.p;
+    toast(`✨ ${z.nm} tamamlandı! +${z.p} puan`);
+    setTimeout(()=>{
+      const nx=allZ().find(zz=>!st.done[zz.id]);
+      if(nx) st.sel=nx;
+      render();
+    },1400);
+  }
+  saveState();
+  render();
+}
+
+function selZ(z){
+  if(st.done[z.id])return;
+  st.sel=z; saveState(); render(); setView('gate');
+}
+
+function setMode(m){
+  st.mode=m; saveState();
+  document.getElementById('mb-tch').className='mode-btn'+(m==='touch'?' on':'');
+  document.getElementById('mb-bt') .className='mode-btn'+(m==='bt'   ?' on':'');
+  fw.style.display=m==='touch'?'flex':'none';
+  const dot=document.getElementById('btdot');
+  const lbl=document.getElementById('btlbl');
+  const inf=document.getElementById('mode-info');
+  if(m==='touch'){
+    dot.className='bt-dot on-tch';
+    lbl.textContent='Dokunmatik tuş aktif';
+    inf.textContent='Ekranda yüzen tuşa her basışta sayaç 1 azalır. Tuşu sürükleyerek istediğin yere taşıyabilirsin.';
+    if(window._btI){clearInterval(window._btI);window._btI=null;}
+  } else {
+    dot.className='bt-dot on-bt';
+    lbl.textContent='Bluetooth cihazı bağlandı (simülasyon)';
+    inf.textContent='Bluetooth tesbih/sayaç cihazındaki her tıklama aktif zikiri sayar.';
+    toast('🔵 Bluetooth cihazı bağlandı!');
+    if(!window._btI) window._btI=setInterval(()=>{
+      if(st.sel&&!st.done[st.sel.id]) tap();
+    },2200);
+  }
+  render();
+}
+
+/* ─── RENDER ─── */
+function getTot(){
+  const a=allZ(); return a.length?a.filter(z=>st.done[z.id]).length/a.length:0;
+}
+function updateGate(){
+  const p=getTot();
+  document.getElementById('gpct').textContent=Math.round(p*100)+'%';
+  document.getElementById('iLight').setAttribute('opacity',(p*.95).toFixed(2));
+  document.getElementById('oGs').setAttribute('stop-opacity',(p*.35).toFixed(2));
+  document.getElementById('rays').setAttribute('opacity',p.toFixed(2));
+  document.getElementById('ptcl').setAttribute('opacity',Math.min(p*1.2,1).toFixed(2));
+  const a=p*25;
+  document.getElementById('dL').setAttribute('transform',`rotate(-${a},22,190)`);
+  document.getElementById('dR').setAttribute('transform',`rotate(${a},258,190)`);
+  if(p>.3) document.getElementById('lGi').setAttribute('stop-color','#ffffff');
+}
+function renderAP(){
+  const z=st.sel; if(!z)return;
+  const done=st.done[z.id];
+  const rem=done?0:z.h-st.counts[z.id];
+  document.getElementById('ap-ar').textContent=z.ar;
+  document.getElementById('ap-nm').textContent=z.nm;
+  document.getElementById('ap-n').textContent=rem;
+  document.getElementById('ap-t').textContent=`/ ${z.h} kaldı`;
+  const pct=Math.min(st.counts[z.id]/z.h,1)*100;
+  const bar=document.getElementById('pbar');
+  bar.style.width=pct+'%';
+  bar.className='pbar'+(done?' done':'');
+}
+function renderList(){
+  const c=document.getElementById('mlist'); c.innerHTML='';
+  MEZ.forEach(m=>{
+    const sec=document.createElement('div');
+    sec.style.cssText='padding:0 14px';
+    sec.innerHTML=`<div class="mezhep-hdr" style="color:${m.col}cc;border-color:${m.col}66">${m.name} Mezhebi</div>`;
+    m.zk.forEach(z=>{
+      const rem=z.h-st.counts[z.id];
+      const done=st.done[z.id];
+      const sel=st.sel&&st.sel.id===z.id;
+      const d=document.createElement('div');
+      d.className='zcard'+(sel?' sel':'')+(done?' done':'');
+      d.onclick=()=>selZ(z);
+      d.innerHTML=`
+        <div class="zcard-ar">${z.ar.split(' ')[0]}</div>
+        <div class="zcard-info">
+          <div class="zcard-name">${z.nm}</div>
+          <div class="zcard-sub">${m.name} · Hedef: ${z.h}</div>
+        </div>
+        <div class="zcard-right">
+          ${done
+            ?`<div class="done-badge">✓</div><div class="zcard-tgt" style="color:var(--green)">${z.p} puan</div>`
+            :`<div class="zcard-cnt">${rem}</div><div class="zcard-tgt">kaldı</div>`
+          }
+        </div>`;
+      sec.appendChild(d);
+    });
+    c.appendChild(sec);
+  });
+}
+function renderScore(){
+  document.getElementById('tscore').textContent=st.score;
+  const di=document.getElementById('donelist');
+  const done=allZ().filter(z=>st.done[z.id]);
+  di.innerHTML=done.length
+    ?done.map(z=>`<div style="display:flex;justify-content:space-between;border-bottom:1px solid #1a1020;padding:5px 0"><span>${z.ar.split(' ')[0]} ${z.nm}</span><span style="color:var(--gold)">+${z.p}</span></div>`).join('')
+    :'<span style="color:#4a3820;font-style:italic">Henüz tamamlanan zikir yok</span>';
+  const mx=allZ().reduce((s,z)=>s+z.p,0);
+  const rat=mx?st.score/mx:0;
+  const s=Math.round(rat*5);
+  document.getElementById('stars').textContent='★'.repeat(s)+'☆'.repeat(5-s);
+}
+function render(){
+  updateGate(); renderAP(); renderList(); renderScore();
+}
+
+/* ─── VIEW SWITCH ─── */
+let curView='gate';
+function setView(v){
+  curView=v;
+  ['gate','list','score'].forEach(id=>{
+    const el=document.getElementById('v-'+id);
+    el.className='view'+(id!==v?' hidden':'');
+  });
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    t.className='tab'+(['gate','list','score'][i]===v?' on':'');
+  });
+  if(v==='gate') document.getElementById('ap').style.display='block';
+}
+
+/* ─── TOAST ─── */
+let tTimer;
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className='toast show';
+  clearTimeout(tTimer);
+  tTimer=setTimeout(()=>el.className='toast',3000);
+}
+
+/* ─── PWA INSTALL ─── */
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault(); deferredPrompt=e;
+  document.getElementById('install-bar').style.display='flex';
+});
+document.getElementById('install-btn').onclick=async()=>{
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();
+  const r=await deferredPrompt.userChoice;
+  if(r.outcome==='accepted') toast('✅ Uygulama ana ekrana eklendi!');
+  deferredPrompt=null;
+  document.getElementById('install-bar').style.display='none';
+};
+document.getElementById('install-close').onclick=()=>{
+  document.getElementById('install-bar').style.display='none';
+};
+window.addEventListener('appinstalled',()=>{
+  document.getElementById('install-bar').style.display='none';
+  toast('✅ Zikir uygulaması yüklendi!');
+});
+
+/* ─── SW REGISTER ─── */
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js')
+    .then(()=>console.log('SW registered'))
+    .catch(e=>console.warn('SW error',e));
+}
+
+/* ─── DATE ─── */
+document.getElementById('sdate').textContent=
+  new Date().toLocaleDateString('tr-TR',{weekday:'short',day:'numeric',month:'long'});
+
+/* ─── KEYBOARD ─── */
+document.addEventListener('keydown',e=>{
+  if((e.code==='Space'||e.code==='Enter')&&st.mode==='touch'){
+    e.preventDefault();
+    const r=fw.getBoundingClientRect();
+    doTap(r.left+r.width/2,r.top+r.height/2);
+  }
+});
+
+/* ─── INIT ─── */
+setMode(st.mode);
+render();
+if(st.mode==='touch') fw.style.display='flex';
+</script>
+</body>
+</html>
